@@ -1,0 +1,78 @@
+[
+  {
+    "recordIdField": "ma_thi_sinh",
+    "pinField": "pin",
+    "searchFields": [
+      "ma_thi_sinh",
+      "ho_ten",
+      "ngay_sinh"
+    ],
+    "scalarMappings": {
+      "ngay_danh_gia": "ngay_danh_gia",
+      "ho_ten": "ho_ten",
+      "ngay_sinh": "ngay_sinh",
+      "diem_tong_quan": "diem_tong_quan",
+      "trinh_do_tong_quan": "trinh_do_tong_quan",
+      "mota_nangluc_tong_quan": "mota_nangluc_tong_quan"
+    },
+    "repeaters": [
+      {
+        "sourceField": "ky_nang",
+        "mappings": {
+          "ten_ky_nang": "ten_ky_nang",
+          "diem": "diem",
+          "trinh_do": "trinh_do",
+          "nhan_xet": "nhan_xet"
+        }
+      }
+    ],
+    "id": "template_webapp",
+    "label": "ALI English Assessment",
+    "templatePath": "template/template_webapp.docx",
+    "dataPath": "data/data.json",
+    "displayFields": {
+      "primary": "ho_ten",
+      "secondary": "trinh_do_tong_quan",
+      "detail": "diem_tong_quan"
+    }
+  },
+  {
+    "id": "template_webapp2",
+    "label": "template_webapp2",
+    "description": "template_webapp2",
+    "templatePath": "template/template_webapp2.docx",
+    "dataPath": "data/template_webapp2.json",
+    "recordIdField": "ma_thi_sinh",
+    "pinField": "pin",
+    "searchFields": [
+      "ma_thi_sinh"
+    ],
+    "displayFields": {
+      "primary": "ho_ten",
+      "secondary": "ngay_danh_gia",
+      "detail": ""
+    },
+    "scalarMappings": {
+      "diem_doc": "diem_doc",
+      "diem_nghe": "diem_nghe",
+      "diem_noi": "diem_noi",
+      "diem_tong_quan": "diem_tong_quan",
+      "diem_viet": "diem_viet",
+      "ho_ten": "ho_ten",
+      "mota_nangluc_tong_quan": "mota_nangluc_tong_quan",
+      "ngay_danh_gia": "ngay_danh_gia",
+      "ngay_sinh": "ngay_sinh",
+      "nhan_xet_doc": "nhan_xet_doc",
+      "nhan_xet_nghe": "nhan_xet_nghe",
+      "nhan_xet_noi": "nhan_xet_noi",
+      "nhan_xet_viet": "nhan_xet_viet",
+      "trinh_do_doc": "trinh_do_doc",
+      "trinh_do_nghe": "trinh_do_nghe",
+      "trinh_do_noi": "trinh_do_noi",
+      "trinh_do_tong_quan": "trinh_do_tong_quan",
+      "trinh_do_viet": "trinh_do_viet"
+    },
+    "repeaters": [],
+    "googleSheetUrl": "https://docs.google.com/spreadsheets/d/1p9nfTxuevfDQ2B0W9Lw7oxZg2fTKEIOYilZXaPavVPU/edit?gid=0#gid=0"
+  }
+]

@@ -1,84 +1,95 @@
-import { Download, FileText, Loader2, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import type { StudentAssessment } from "./types";
+import { Download, FileText, Loader2, Lock, Search, Settings, Trash2, Upload } from "lucide-react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import type { DataRecord, TemplateSummary } from "./types";
 
 const API_BASE = "/api";
 
 const clean = (value: unknown) => String(value ?? "").trim();
 
-const makeFileName = (student: StudentAssessment) => {
-  const name = clean(student.ho_ten) || `thi-sinh-${clean(student.ma_thi_sinh) || "unknown"}`;
+const getPathValue = (source: DataRecord | undefined, fieldPath: string | undefined) => {
+  if (!source || !fieldPath) {
+    return "";
+  }
+
+  return fieldPath.split(".").reduce<unknown>((value, key) => {
+    if (value == null || typeof value !== "object") {
+      return "";
+    }
+    return (value as Record<string, unknown>)[key];
+  }, source);
+};
+
+const getPrimaryText = (template: TemplateSummary | undefined, record: DataRecord | undefined) =>
+  clean(getPathValue(record, template?.displayFields?.primary)) || clean(record?.ho_ten) || "Chưa có dữ liệu";
+
+const makeFileName = (template: TemplateSummary | undefined, record: DataRecord | undefined, recordId: string) => {
+  const name = getPrimaryText(template, record) || `record-${recordId || "unknown"}`;
   return `${name.replace(/[\\/:*?"<>|]+/g, "-")}.pdf`;
 };
 
-const pdfEndpoint = (student: StudentAssessment) =>
-  `${API_BASE}/students/${encodeURIComponent(clean(student.ma_thi_sinh))}/pdf`;
+const postJson = async (url: string, body: unknown) => {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
 
-function App() {
-  const [students, setStudents] = useState<StudentAssessment[]>([]);
-  const [query, setQuery] = useState("");
-  const [selectedCode, setSelectedCode] = useState("");
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+
+  return response;
+};
+
+function PublicLookup() {
+  const [templates, setTemplates] = useState<TemplateSummary[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState("");
+  const [recordId, setRecordId] = useState("");
+  const [pin, setPin] = useState("");
+  const [record, setRecord] = useState<DataRecord | undefined>();
   const [pdfUrl, setPdfUrl] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState("");
 
+  const selectedTemplate = useMemo(
+    () => templates.find((template) => template.id === selectedTemplateId),
+    [selectedTemplateId, templates],
+  );
+
   useEffect(() => {
     let cancelled = false;
 
-    fetch(`${API_BASE}/students`)
+    fetch(`${API_BASE}/templates`)
       .then((response) => {
         if (!response.ok) {
-          throw new Error("Không tải được dữ liệu thí sinh");
+          throw new Error("Không tải được danh sách template");
         }
-        return response.json() as Promise<StudentAssessment[]>;
+        return response.json() as Promise<TemplateSummary[]>;
       })
       .then((data) => {
         if (cancelled) {
           return;
         }
-        const records = Array.isArray(data) ? data : [];
-        setStudents(records);
-        setSelectedCode(clean(records[0]?.ma_thi_sinh));
+        const items = Array.isArray(data) ? data : [];
+        setTemplates(items);
+        setSelectedTemplateId(items[0]?.id ?? "");
       })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Không đọc được dữ liệu");
-        }
-      });
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Không đọc được templates"));
 
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const filteredStudents = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) {
-      return students;
-    }
-
-    return students.filter((student) => {
-      const haystack = [student.ma_thi_sinh, student.ho_ten, student.ngay_sinh]
-        .map(clean)
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(normalized);
-    });
-  }, [query, students]);
-
-  const selectedStudent = useMemo(
-    () => students.find((student) => clean(student.ma_thi_sinh) === selectedCode),
-    [selectedCode, students],
-  );
-
   useEffect(() => {
+    setRecord(undefined);
     setPdfUrl((currentUrl) => {
       if (currentUrl) {
         URL.revokeObjectURL(currentUrl);
       }
       return "";
     });
-  }, [selectedCode]);
+  }, [selectedTemplateId, recordId, pin]);
 
   useEffect(() => {
     return () => {
@@ -88,17 +99,9 @@ function App() {
     };
   }, [pdfUrl]);
 
-  const fetchPdfBlob = async (student: StudentAssessment) => {
-    const response = await fetch(pdfEndpoint(student));
-    if (!response.ok) {
-      const message = await response.text();
-      throw new Error(message || "Không tạo được PDF");
-    }
-    return response.blob();
-  };
-
-  const generatePdf = async () => {
-    if (!selectedStudent) {
+  const lookup = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (!selectedTemplate) {
       return;
     }
 
@@ -106,7 +109,38 @@ function App() {
     setError("");
 
     try {
-      const blob = await fetchPdfBlob(selectedStudent);
+      const response = await postJson(`${API_BASE}/templates/${encodeURIComponent(selectedTemplate.id)}/lookup`, {
+        recordId,
+        pin,
+      });
+      const data = (await response.json()) as { record: DataRecord };
+      setRecord(data.record);
+    } catch (err: unknown) {
+      setRecord(undefined);
+      setError(err instanceof Error ? err.message : "Không tra cứu được dữ liệu");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const fetchPdfBlob = async () => {
+    if (!selectedTemplate) {
+      throw new Error("Chưa chọn template");
+    }
+
+    const response = await postJson(`${API_BASE}/templates/${encodeURIComponent(selectedTemplate.id)}/pdf`, {
+      recordId,
+      pin,
+    });
+    return response.blob();
+  };
+
+  const generatePdf = async () => {
+    setIsGenerating(true);
+    setError("");
+
+    try {
+      const blob = await fetchPdfBlob();
       const nextUrl = URL.createObjectURL(blob);
       setPdfUrl((currentUrl) => {
         if (currentUrl) {
@@ -122,19 +156,15 @@ function App() {
   };
 
   const downloadPdf = async () => {
-    if (!selectedStudent) {
-      return;
-    }
-
     setIsGenerating(true);
     setError("");
 
     try {
-      const blob = await fetchPdfBlob(selectedStudent);
+      const blob = await fetchPdfBlob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = makeFileName(selectedStudent);
+      link.download = makeFileName(selectedTemplate, record, recordId);
       link.click();
       URL.revokeObjectURL(url);
     } catch (err: unknown) {
@@ -146,59 +176,63 @@ function App() {
 
   return (
     <main className="app-shell">
-      <section className="workspace">
-        <aside className="student-panel" aria-label="Danh sách thí sinh">
+      <section className="workspace lookup-workspace">
+        <aside className="student-panel" aria-label="Tra cứu kết quả">
           <div className="brand-row">
             <FileText aria-hidden="true" />
             <div>
               <h1>PDF Fill</h1>
-              <p>{students.length} hồ sơ</p>
+              <p>Tra cứu bằng mã và PIN</p>
             </div>
           </div>
 
-          <label className="search-box">
-            <Search aria-hidden="true" />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Mã thí sinh, họ tên"
-            />
-          </label>
+          <form className="lookup-form" onSubmit={lookup}>
+            <label className="select-box">
+              <span>Template</span>
+              <select value={selectedTemplateId} onChange={(event) => setSelectedTemplateId(event.target.value)}>
+                {templates.map((template) => (
+                  <option key={template.id} value={template.id}>
+                    {template.label}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <div className="student-list">
-            {filteredStudents.map((student) => {
-              const code = clean(student.ma_thi_sinh);
-              return (
-                <button
-                  className={code === selectedCode ? "student-item active" : "student-item"}
-                  key={code || clean(student.ho_ten)}
-                  onClick={() => setSelectedCode(code)}
-                  type="button"
-                >
-                  <span>{code || "N/A"}</span>
-                  <strong>{clean(student.ho_ten) || "Chưa có tên"}</strong>
-                  <small>{clean(student.trinh_do_tong_quan) || "Chưa có trình độ"}</small>
-                </button>
-              );
-            })}
+            <label className="search-box">
+              <Search aria-hidden="true" />
+              <input value={recordId} onChange={(event) => setRecordId(event.target.value)} placeholder="Mã thí sinh" />
+            </label>
 
-            {!filteredStudents.length && <div className="empty-state">Không tìm thấy hồ sơ</div>}
-          </div>
+            <label className="search-box">
+              <Lock aria-hidden="true" />
+              <input value={pin} onChange={(event) => setPin(event.target.value)} placeholder="PIN" type="password" />
+            </label>
+
+            <button className="primary-action" disabled={!selectedTemplate || isGenerating} type="submit">
+              {isGenerating ? <Loader2 className="spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
+              Tra cứu
+            </button>
+          </form>
+
+          <a className="admin-link" href="/admin">
+            <Settings aria-hidden="true" />
+            Admin
+          </a>
         </aside>
 
         <section className="document-panel" aria-label="Kết quả PDF">
           <div className="toolbar">
             <div className="selection-summary">
-              <span>Mã {clean(selectedStudent?.ma_thi_sinh) || "-"}</span>
-              <h2>{clean(selectedStudent?.ho_ten) || "Chưa chọn thí sinh"}</h2>
+              <span>{selectedTemplate?.label ?? "Chưa có template"}</span>
+              <h2>{record ? getPrimaryText(selectedTemplate, record) : "Nhập mã và PIN để tra cứu"}</h2>
             </div>
 
             <div className="toolbar-actions">
-              <button disabled={!selectedStudent || isGenerating} onClick={generatePdf} type="button">
+              <button disabled={!record || isGenerating} onClick={generatePdf} type="button">
                 {isGenerating ? <Loader2 className="spin" aria-hidden="true" /> : <FileText aria-hidden="true" />}
                 Xem PDF
               </button>
-              <button disabled={!selectedStudent || isGenerating} onClick={downloadPdf} type="button">
+              <button disabled={!record || isGenerating} onClick={downloadPdf} type="button">
                 <Download aria-hidden="true" />
                 Tải PDF
               </button>
@@ -207,12 +241,12 @@ function App() {
 
           {error && <div className="error-box">{error}</div>}
 
-          {selectedStudent && (
+          {record && (
             <div className="student-detail">
-              <span>Ngày đánh giá: {clean(selectedStudent.ngay_danh_gia) || "-"}</span>
-              <span>Năm sinh: {clean(selectedStudent.ngay_sinh) || "-"}</span>
-              <span>Điểm: {clean(selectedStudent.diem_tong_quan) || "-"}</span>
-              <span>Trình độ: {clean(selectedStudent.trinh_do_tong_quan) || "-"}</span>
+              <span>Mã: {recordId || "-"}</span>
+              <span>Ngày đánh giá: {clean(record.ngay_danh_gia) || "-"}</span>
+              <span>Năm sinh: {clean(record.ngay_sinh) || "-"}</span>
+              <span>Điểm: {clean(getPathValue(record, selectedTemplate?.displayFields?.detail)) || "-"}</span>
             </div>
           )}
 
@@ -230,6 +264,175 @@ function App() {
       </section>
     </main>
   );
+}
+
+function AdminPage() {
+  const [adminPin, setAdminPin] = useState("");
+  const [templates, setTemplates] = useState<TemplateSummary[]>([]);
+  const [templateFile, setTemplateFile] = useState<File | null>(null);
+  const [form, setForm] = useState({
+    templateId: "",
+    label: "",
+    description: "",
+    recordIdField: "ma_thi_sinh",
+    pinField: "pin",
+    googleSheetUrl: "",
+  });
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+
+  const adminHeaders = useMemo(() => ({ "x-admin-pin": adminPin }), [adminPin]);
+
+  const loadTemplates = async () => {
+    setError("");
+    const response = await fetch(`${API_BASE}/admin/templates`, { headers: adminHeaders });
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+    setTemplates((await response.json()) as TemplateSummary[]);
+  };
+
+  const submitTemplate = async (event: FormEvent) => {
+    event.preventDefault();
+    setIsSaving(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const body = new FormData();
+      Object.entries(form).forEach(([key, value]) => body.set(key, value));
+      if (templateFile) {
+        body.set("templateFile", templateFile);
+      }
+
+      const response = await fetch(`${API_BASE}/admin/templates`, {
+        method: "POST",
+        headers: adminHeaders,
+        body,
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const result = await response.json();
+      setMessage(
+        `Đã tạo ${result.template.label}. ${result.recordCount} dòng dữ liệu. Tìm thấy ${
+          result.placeholders?.length ?? 0
+        } thẻ, đã map ${result.mappedPlaceholders?.length ?? 0}. Chưa map: ${
+          result.unmappedPlaceholders?.join(", ") || "không có"
+        }`,
+      );
+      setTemplateFile(null);
+      await loadTemplates();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Không lưu được template");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const removeTemplate = async (templateId: string) => {
+    setIsSaving(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const response = await fetch(`${API_BASE}/admin/templates/${encodeURIComponent(templateId)}`, {
+        method: "DELETE",
+        headers: adminHeaders,
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      setMessage(`Đã xóa template ${templateId}`);
+      await loadTemplates();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Không xóa được template");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <main className="app-shell">
+      <section className="admin-shell">
+        <div className="brand-row">
+          <Settings aria-hidden="true" />
+          <div>
+            <h1>Template Admin</h1>
+            <p>Upload DOCX và đồng bộ Google Sheet public</p>
+          </div>
+        </div>
+
+        <div className="admin-grid">
+          <section className="admin-section">
+            <label className="search-box">
+              <Lock aria-hidden="true" />
+              <input value={adminPin} onChange={(event) => setAdminPin(event.target.value)} placeholder="ADMIN_PIN" type="password" />
+            </label>
+            <button className="primary-action" disabled={!adminPin || isSaving} onClick={() => loadTemplates().catch((err) => setError(err.message))}>
+              <Settings aria-hidden="true" />
+              Tải templates
+            </button>
+          </section>
+
+          <form className="admin-section" onSubmit={submitTemplate}>
+            <label className="select-box">
+              <span>File DOCX</span>
+              <input accept=".docx" onChange={(event) => setTemplateFile(event.target.files?.[0] ?? null)} type="file" />
+            </label>
+            {Object.entries(form).map(([key, value]) => (
+              <label className="select-box" key={key}>
+                <span>{key}</span>
+                <input
+                  value={value}
+                  onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))}
+                  placeholder={key}
+                />
+              </label>
+            ))}
+            <button className="primary-action" disabled={!adminPin || !templateFile || isSaving} type="submit">
+              {isSaving ? <Loader2 className="spin" aria-hidden="true" /> : <Upload aria-hidden="true" />}
+              Tạo template
+            </button>
+          </form>
+
+          <section className="admin-section">
+            <h2>Templates</h2>
+            <div className="admin-list">
+              {templates.map((template) => (
+                <div className="admin-row" key={template.id}>
+                  <div>
+                    <strong>{template.label}</strong>
+                    <small>{template.id}</small>
+                  </div>
+                  <button disabled={!adminPin || isSaving} onClick={() => removeTemplate(template.id)} type="button">
+                    <Trash2 aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        {message && <div className="success-box">{message}</div>}
+        {error && <div className="error-box">{error}</div>}
+
+        <a className="admin-link" href="/">
+          <FileText aria-hidden="true" />
+          Về trang tra cứu
+        </a>
+      </section>
+    </main>
+  );
+}
+
+function App() {
+  return window.location.pathname.startsWith("/admin") ? <AdminPage /> : <PublicLookup />;
 }
 
 export default App;

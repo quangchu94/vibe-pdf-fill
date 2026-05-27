@@ -1,6 +1,7 @@
 [
     {
         "ma_thi_sinh": "1",
+        "pin": "123321",
         "ngay_danh_gia": "12.02.2026",
         "ho_ten": "KHIÊU HOÀNG BẢO",
         "ngay_sinh": "2014",
@@ -18,6 +19,30 @@
                 "ten_ky_nang": "Nói",
                 "diem": "26/35",
                 "trinh_do": "B1",
+                "nhan_xet": "Thí sinh có vốn từ vựng đủ để diễn đạt ý tưởng, tuy nhiên chưa sử dụng nhiều từ vựng nâng cao. Thí sinh nghe hiểu tốt câu hỏi và có khả năng mở rộng câu trả lời, thể hiện được sự linh hoạt trong giao tiếp. Về ngữ pháp, thí sinh đôi khi quên chia động từ và còn mắc một số lỗi khi sử dụng câu bị động hoặc mệnh đề quan hệ. Phát âm nhìn chung rõ ràng, dù đôi khi thừa âm cuối /s/, nhưng bước đầu đã thể hiện được ngữ điệu khi nói"
+            }
+        ]
+    },
+    {
+        "ma_thi_sinh": "2",
+        "pin": "123322",
+        "ngay_danh_gia": "27.05.2026",
+        "ho_ten": "CHU CHÍ QUANG",
+        "ngay_sinh": "1994",
+        "diem_tong_quan": "151",
+        "trinh_do_tong_quan": "C2",
+        "mota_nangluc_tong_quan": "Thí sinh có thể hiểu ý chính của các cuộc hội thoại, thông báo, hoặc bài nói với tốc độ tự nhiên. Thí sinh có thể giao tiếp một cách tự tin trong các tình huống thường ngày, diễn đạt suy nghĩ và ý kiến cá nhân, mặc dù đôi khi có thể vẫn mắc lỗi ngữ pháp và dùng từ. Thí sinh đọc được các bài viết có độ dài trung bình như bài báo, email, hoặc hướng dẫn với khả năng hiểu ý chính và một số chi tiết quan trọng. Kỹ năng viết cho phép thí sinh viết các bài luận ngắn hoặc thư từ, thể hiện quan điểm cá nhân một cách rõ ràng.",
+        "ky_nang": [
+            {
+                "ten_ky_nang": "Nghe",
+                "diem": "25/25",
+                "trinh_do": "C2",
+                "nhan_xet": "Thí sinh có thể hiểu rõ hầu hết các nội dung trong các cuộc hội thoại và bài phát biểu dài, ngay cả khi có giọng nói khác nhau hoặc tốc độ nói nhanh. Thí sinh nắm bắt được ý chính và cả các chi tiết quan trọng trong nội dung phức tạp. Thí sinh có khả năng hiểu được các ý nghĩa ẩn dụ hoặc các cảm xúc được truyền tải qua giọng nói. Các đoạn hội thoại chuyên sâu về các chủ đề không quen thuộc đôi khi vẫn cần thời gian xử lý"
+            },
+            {
+                "ten_ky_nang": "Nói",
+                "diem": "34/35",
+                "trinh_do": "C2",
                 "nhan_xet": "Thí sinh có vốn từ vựng đủ để diễn đạt ý tưởng, tuy nhiên chưa sử dụng nhiều từ vựng nâng cao. Thí sinh nghe hiểu tốt câu hỏi và có khả năng mở rộng câu trả lời, thể hiện được sự linh hoạt trong giao tiếp. Về ngữ pháp, thí sinh đôi khi quên chia động từ và còn mắc một số lỗi khi sử dụng câu bị động hoặc mệnh đề quan hệ. Phát âm nhìn chung rõ ràng, dù đôi khi thừa âm cuối /s/, nhưng bước đầu đã thể hiện được ngữ điệu khi nói"
             }
         ]

@@ -18,7 +18,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -32,6 +33,10 @@ input {
   grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
   gap: 18px;
   min-height: calc(100vh - 36px);
+}
+
+.lookup-workspace {
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
 }
 
 .student-panel,
@@ -110,6 +115,80 @@ input {
   outline: 0;
   background: transparent;
   color: #16202a;
+}
+
+.select-box {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.select-box span {
+  color: #65736f;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.select-box select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #c8d5d2;
+  border-radius: 8px;
+  outline: 0;
+  background: #ffffff;
+  color: #16202a;
+}
+
+.select-box input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #c8d5d2;
+  border-radius: 8px;
+  outline: 0;
+  background: #ffffff;
+  color: #16202a;
+}
+
+.lookup-form {
+  display: grid;
+  gap: 12px;
+}
+
+.primary-action,
+.admin-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid #176b63;
+  border-radius: 8px;
+  background: #176b63;
+  color: #ffffff;
+  cursor: pointer;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.primary-action:disabled {
+  border-color: #b8c4c1;
+  background: #c9d3d0;
+  cursor: not-allowed;
+}
+
+.primary-action svg,
+.admin-link svg {
+  width: 18px;
+  height: 18px;
+}
+
+.admin-link {
+  margin-top: 16px;
+  background: #394b58;
+  border-color: #394b58;
 }
 
 .student-list {
@@ -264,7 +343,8 @@ input {
 }
 
 .error-box,
-.empty-state {
+.empty-state,
+.success-box {
   border-radius: 8px;
   padding: 12px;
 }
@@ -276,6 +356,13 @@ input {
   color: #8b1e1e;
 }
 
+.success-box {
+  margin-top: 16px;
+  border: 1px solid #8fc9ac;
+  background: #eefaf3;
+  color: #176b63;
+}
+
 .empty-state {
   background: #f3f7f6;
   color: #65736f;
@@ -284,6 +371,83 @@ input {
 
 .spin {
   animation: spin 0.9s linear infinite;
+}
+
+.admin-shell {
+  min-height: calc(100vh - 36px);
+  border: 1px solid #cfdbd8;
+  border-radius: 8px;
+  background: #fbfcfc;
+  padding: 18px;
+  box-shadow: 0 16px 40px rgb(20 48 48 / 8%);
+}
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(320px, 1fr) minmax(260px, 360px);
+  gap: 16px;
+}
+
+.admin-section {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #dde5e3;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.admin-section h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.admin-list {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid #dde5e3;
+  border-radius: 8px;
+}
+
+.admin-row div {
+  display: grid;
+  min-width: 0;
+}
+
+.admin-row small {
+  color: #65736f;
+}
+
+.admin-row button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #b4485d;
+  border-radius: 8px;
+  background: #b4485d;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.admin-row button:disabled {
+  border-color: #b8c4c1;
+  background: #c9d3d0;
+  cursor: not-allowed;
+}
+
+.admin-row svg {
+  width: 18px;
+  height: 18px;
 }
 
 @keyframes spin {
@@ -300,6 +464,10 @@ input {
   .workspace {
     grid-template-columns: 1fr;
     min-height: auto;
+  }
+
+  .admin-grid {
+    grid-template-columns: 1fr;
   }
 
   .student-panel,
